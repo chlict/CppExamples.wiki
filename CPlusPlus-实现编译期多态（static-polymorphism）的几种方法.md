@@ -19,8 +19,9 @@ void Dispatch(Base &p) {
 }
 ```
 运行期多态是通过虚函数表来实现动态分发，因此有一定的开销。
+
 采用现代c++编程，如果想在编译期就依据类型信息决定调用哪些函数，实现编译期多态，可以有如下几种方法。
-## 特例化或部分特例化
+## 1. 特例化或部分特例化
 特例化或部分特例化（partial specialization）是最容易想到的方法。对不同的模板参数做不同的实现，编译器就完成了编译期的选择。
 ```
 #include <iostream>
@@ -66,12 +67,12 @@ int main() {
 该例中定义了一个模板化的Drawer，用不同的类型特例化这个模板，得到Drawer<Rect>和Drawer<Circle>，它们拥有不同的draw()实现。在dispatch的时候，根据Drawer类型的不同，分别调用不同的实现版本。
 
 `template <typename Tag> Drawer<Tag> drawer{};`定义了一个模板变量。如果不定义这个变量，则调用Dispatch时需构造临时的Drawer()对象，多写一对括号：
-```
+```c++
 Dispatch("rect", Drawer<Rect>());
 Dispatch("circle", Drawer<Circle>());
 ```
 如果要实施多态的接口类里只有一个抽象函数，即Single Abstract Method（SAM），可以重载operator ()来实现。如上例，可以写成
-```
+```c++
 template <>
 struct Drawer<Rect> {
     template <typename View>
@@ -83,7 +84,7 @@ struct Drawer<Rect> {
 这样在调用点不必再写drawer.draw(view)，而是写成drawer(view)就可以了。
 这种方法需要额外定义tag，略显多余。不过tag也是c++元编程常用的手段。
 
-## CRTP
+## 2. CRTP
 CRTP（Curiously Recurring Template Pattern）定义一个模板基类，子类继承这个基类时将子类本身的类型作为模板参数，实例化基类的类型。基类里由于有了子类的类型作形参，因此可以把自己static_cast成子类，进而调用子类的方法。该技巧可用来实现编译期多态：
 ```c++
 #include <iostream>
@@ -130,9 +131,10 @@ int main() {
 }
 ```
 本例中增加了几个小功能：draw函数是个模板函数，带有类型参数View；判断子类型是否drawable。除此以外跟运行时多态的实现方法差不多。最关键的是Base类中将this强转成T*，然后在编译期就决定调用哪个子类型的draw函数.
+
 这种方法需要引入继承。
 
-## 函数的编译期多态
+## 3. 函数的编译期多态
 函数虽然也支持模板，但并不支持部分特例化。比如想写成这样：
 ```c++
 #include <iostream>
