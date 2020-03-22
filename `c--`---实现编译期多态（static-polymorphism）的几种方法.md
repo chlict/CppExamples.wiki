@@ -19,8 +19,50 @@ void Dispatch(Base &p) {
 }
 ```
 运行期多态是通过虚函数表来实现动态分发，因此有一定的开销。
+采用现代c++编程，如果想在编译期就依据类型信息决定调用哪些函数，实现编译期多态，可以有如下几种方法。
+## 特例化或部分特例化
+特例化或部分特例化（partial specialization）是最容易想到的方法。对不同的模板参数做不同的实现，编译器就完成了编译期的选择。
+```
+#include <iostream>
 
-采用现代c++编程，如果想在编译期就依据类型信息决定调用哪些函数，实现编译期多态，总结几种方法如下。
+struct Rect;
+struct Circle;
+
+template <typename Tag>
+struct Drawer {
+    template <typename View>
+    void draw(View &&view) const = delete;
+};
+
+template <>
+struct Drawer<Rect> {
+    template <typename View>
+    void draw(View &&view) const {
+        std::cout << "Draw " << view << std::endl;
+    }
+};
+
+template <>
+struct Drawer<Circle> {
+    template <typename View>
+    void draw(View &&view) const {
+        std::cout << "Draw " << view << std::endl;
+    }
+};
+
+template <typename Drawer, typename View>
+void Dispatcher(View &&view, Drawer &&drawer) {
+    drawer.draw(view);
+}
+
+template <typename Tag>
+Drawer<Tag> drawer{};
+
+int main() {
+    Dispatcher("rect", drawer<Rect>);
+    Dispatcher("circle", drawer<Circle>);
+}
+```
 ## CRTP
 CRTP（Curiously Recurring Template Pattern）定义一个模板基类，子类继承这个基类时将子类本身的类型作为模板参数，实例化基类的类型。基类里由于有了子类的类型作形参，因此可以把自己static_cast成子类，进而调用子类的方法。该技巧可用来实现编译期多态：
 ```c++
