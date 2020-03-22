@@ -32,14 +32,14 @@ struct Base {
     void draw(View &&view) const {
         if constexpr (T::drawable) {
             const T *derived = static_cast<const T *>(this);
-            derived->draw_impl(view);
+            derived->draw(view);
         } else {
-            this->draw_impl(view);
+            this->draw_default(view);
         }
     }
 
     template <typename View>
-    void draw_impl(View &&view) const {
+    void draw_default(View &&view) const {
         std::cout << "Base::draw()" << std::endl;
     }
 };
@@ -47,8 +47,8 @@ struct Base {
 struct Derived1 : Base<Derived1> {
     static constexpr bool drawable = true;
     template <typename View>
-    void draw_impl(View &&view) const {
-        std::cout << "Derived::draw(view)" << std::endl;
+    void draw(View &&view) const {
+        std::cout << "Derived1::draw(view)" << std::endl;
     }
 };
 
@@ -67,6 +67,7 @@ int main() {
     Dispatch(view, Derived2());
 }
 ```
+本例中增加了几个小功能：draw函数是个模板函数，带有类型参数View；判断子类型是否drawable。除此以外跟运行时多态的实现方法差不多。最关键的是Base类中将this强转成T*，然后在编译期就决定调用哪个子类型的draw函数.
 
 ## 函数的编译期多态
 ## 类的编译期多态
